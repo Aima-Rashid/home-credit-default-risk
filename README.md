@@ -1,19 +1,43 @@
 # Credit Default Risk Prediction
 
-Bisma Nawaz (23F-0844) and Aima Rashid (23F-0830)
+**Bisma Nawaz (23F-0844) and Aima Rashid (23F-0830)** · Data Science course project, FAST-NUCES, Fall 2026
 
-This project compares six classifiers for recorded payment difficulties (TARGET = 1) using the course-provided Home Credit application tables. It includes training-only exploratory analysis, a reproducible model comparison, and probability predictions for the unlabeled applications.
+A leak-free, end-to-end binary classification pipeline on the Home Credit Default Risk data that predicts whether an applicant will have payment difficulties (`TARGET = 1`). The work is in five phase notebooks. `src/` holds the reusable modules they call, and the **Credit Risk Dashboard** shows the notebooks and results in the browser.
 
-## Reproduce the project
+## Work distribution
 
-1. Use Python 3.11. Create a virtual environment and install the pinned requirements.
+| Part | Responsible member |
+|---|---|
+| Phase 1: Data cleaning (`01_data_cleaning.ipynb`) | Bisma Nawaz |
+| Phase 2: EDA and statistical testing (`02_eda.ipynb`) | Bisma Nawaz |
+| Phase 3: Feature engineering, encoding, imbalance (`03_feature_engineering.ipynb`) | Bisma Nawaz |
+| Phase 4: Classification modeling (`04_modeling.ipynb`) | Aima Rashid |
+| Phase 5: Evaluation and explainability (`05_evaluation.ipynb`) | Aima Rashid |
+| Phase 6: Documentation (report, slides, dashboard, repository) | Aima Rashid |
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `notebooks/` | `01_data_cleaning`, `02_eda`, `03_feature_engineering`, `04_modeling`, `05_evaluation`. Run them in order. |
+| `src/` | `preprocessing.py` (loading, cleaning, `ColumnTransformer`), `evaluation.py` (audits, EDA, metrics), `train.py` (split, CV, models), `reporting.py` (PDF and slides), `stages.py` |
+| `cleaned_data/` | `cleaned_train.csv.gz` (cleaned features + `SK_ID_CURR`, `TARGET`, `SPLIT`) and `cleaned_test.csv.gz` |
+| `outputs/` | Leaderboard, `metrics.json`, predictions, figures and interpretation tables |
+| `reports/` | `final_report.pdf`, the consolidated report with the Work Distribution page |
+| `slides/` | `viva_presentation.pptx` |
+| `dashboard/` | `app.py`, the Credit Risk Dashboard (Streamlit) |
+| `data/` | Raw CSVs from Google Classroom. **Not committed** (ignored by `.gitignore`). |
+
+## Setup
+
+1. Install Python 3.11, then create the environment:
 
    ```powershell
-   python -m venv .venv
+   py -3.11 -m venv .venv
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-2. Download the course archive from Google Classroom. Place the three original CSVs directly in `data/`. Keep the original filenames.
+2. **Download the dataset** from Google Classroom and put the three original CSVs directly in `data/`, keeping their names:
 
    | File | Rows | Columns |
    |---|---:|---:|
@@ -21,50 +45,47 @@ This project compares six classifiers for recorded payment difficulties (TARGET 
    | application_test.csv | 48,744 | 121 |
    | HomeCredit_columns_description.csv | 219 | 5 |
 
-3. Run from the repository root.
+3. Run the notebooks in order (Jupyter: *Run All* in each):
 
    ```powershell
-   .\.venv\Scripts\python.exe -m src.train
-   .\.venv\Scripts\python.exe -m src.reporting
-   .\.venv\Scripts\python.exe -m notebook ds.ipynb
+   .\.venv\Scripts\python.exe -m jupyter notebook notebooks
    ```
 
-   On macOS or Linux, use `.venv/bin/python` for the same commands. The notebook reads the saved experiment and figures. Set `REBUILD = True` in the cleaning section to run training from the notebook.
+   Or execute all five from the command line:
+
+   ```powershell
+   Get-ChildItem notebooks\0[1-5]*.ipynb | ForEach-Object { .\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace $_.FullName --ExecutePreprocessor.timeout=-1 }
+   ```
+
+   `04_modeling` takes about 10 to 20 minutes. `05_evaluation` also regenerates `reports/final_report.pdf` and `slides/viva_presentation.pptx`. As a single script, `python -m src.train` followed by `python -m src.reporting` runs the same pipeline.
+
+4. Open the **Credit Risk Dashboard**:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+   ```
+
+   It has three tabs: **Overview** (KPIs, leaderboard, key figures), **Notebook** (renders any project notebook, or one you upload, with its text, tables and charts) and **Predictions** (probability distribution, threshold slider, ID lookup).
 
 ## Experimental design
 
-- Split labeled applications into 60% training, 20% validation and 20% holdout with seed 42. Stratification keeps the rare class proportions similar across partitions.
-- Use the full training partition for EDA. The default run fits each model on up to 50,000 stratified rows from the respective fold or final training set to limit memory and runtime. All validation, CV scoring, holdout and inference rows are scored. Use `python -m src.train --fit-rows 0` to fit on every available training row, then regenerate the report and slides.
-- Fit all learned preprocessing inside the training fold. Log transforms and engineered ratios depend on each individual application. Application ID and TARGET are excluded from all model inputs.
-- Compare weak-penalty, ridge and lasso logistic regression with a decision tree, random forest, and histogram gradient boosting. Use a separate OLS diagnostic to study the limits of linear regression for binary outcomes.
-- Choose the model by mean five-fold CV ROC-AUC. Choose thresholds by validation F1 and report both 0.50 and the chosen threshold on the labeled holdout. Precision answers how many flagged applicants had payment difficulties. Recall answers how many applicants with payment difficulties were flagged.
-
-## Files
-
-| Location | Contents |
-|---|---|
-| ds.ipynb | Eleven sections, from the project introduction through final predictions |
-| src/preprocessing.py | Schema validation, deterministic features, and fit-time encoders |
-| src/train.py | Split, cross-validation, model fitting, analysis, and prediction |
-| src/evaluation.py | Training-only exploratory analysis, statistical tests, and holdout metrics |
-| src/reporting.py | Builds the consolidated PDF and editable viva presentation |
-| outputs/leaderboard.csv | Exact configurations, CV AUC mean and SD, holdout metrics and thresholds |
-| outputs/metrics.json | Detailed experimental results including fold scores and confusion matrices |
-| outputs/predictions.csv | Application ID and class-1 probability in inference table order |
-| outputs/figures/ | EDA, diagnostics, evaluation, and interpretation plots |
-| report/ | Final report and viva slides |
-
-Training also writes cleaned datasets and a fitted model bundle. Cleaned CSVs contain deterministic cleaning and engineered features. Fitted imputation, encoding, and scaling remain in the model bundle. Raw source files and generated cleaned datasets are ignored by Git. Holdout-level diagnostics contain application IDs and are intended for local review. Confirm course distribution rules before uploading artifacts and submit through Google Classroom.
+- **Split first:** stratified 60% training / 20% validation / 20% holdout (seed 42), made before any imputer, encoder, scaler or model is fitted. EDA uses the training split only.
+- **Cleaning:** `DAYS_EMPLOYED = 365243` becomes NaN with a `DAYS_EMPLOYED_ANOM` flag. Negative day counts become positive years or days, `XNA` gender becomes missing, and income and credit get `log1p`. Columns with more than 70% missing values are dropped in-fold, and the rest are median-imputed with missing indicators.
+- **Features:** six ratios: credit/income, annuity/income, annuity/credit, credit/goods, employed/age, income per family member.
+- **Pipeline:** `ColumnTransformer` with one-hot encoding (low cardinality), in-fold frequency encoding (`ORGANIZATION_TYPE`, `OCCUPATION_TYPE`) and `RobustScaler`. It is refitted inside every CV fold.
+- **Imbalance:** balanced class weights for ridge, lasso, the decision tree and the random forest, plus a threshold tuned on validation (no resampling).
+- **Models:** an OLS diagnostic, weak-penalty / ridge / lasso logistic regression, a decision tree, a random forest and histogram gradient boosting. Each fold fits on up to 50,000 stratified rows (`--fit-rows 0` uses all rows).
+- **Selection:** mean 5-fold stratified CV ROC-AUC. Thresholds maximize validation F1, and all final scores come from the untouched holdout.
 
 ## Final leaderboard
 
-These scores are from the packaged run.
+| Model | Configuration | CV ROC-AUC (mean ± SD) | Holdout ROC-AUC | Log-loss | Brier | F1 @ 0.50 | Tuned threshold | Tuned P / R / F1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Histogram gradient boosting | leaves=15, early stopping | 0.7490 ± 0.0040 | 0.7526 | 0.2477 | 0.0681 | 0.0291 | 0.147 | 0.242 / 0.412 / 0.305 |
+| Lasso logistic | C=0.03, balanced | 0.7478 ± 0.0034 | 0.7510 | 0.5931 | 0.2035 | 0.2608 | 0.638 | 0.221 / 0.447 / 0.296 |
+| Ridge logistic | C=0.03, balanced | 0.7467 ± 0.0032 | 0.7505 | 0.5913 | 0.2028 | 0.2610 | 0.636 | 0.217 / 0.455 / 0.294 |
+| Weak-penalty logistic | C=1000 | 0.7441 ± 0.0037 | 0.7479 | 0.2494 | 0.0684 | 0.0302 | 0.142 | 0.226 / 0.432 / 0.297 |
+| Random forest | 48 trees, depth=9, balanced_subsample | 0.7240 ± 0.0039 | 0.7289 | 0.5464 | 0.1805 | 0.2707 | 0.535 | 0.206 / 0.412 / 0.275 |
+| Decision tree | depth=4, balanced | 0.6986 ± 0.0050 | 0.6930 | 0.6246 | 0.2173 | 0.2376 | 0.623 | 0.169 / 0.508 / 0.254 |
 
-| Model | CV ROC-AUC (mean +/- SD) | Holdout ROC-AUC | Holdout tuned F1 |
-|---|---:|---:|---:|
-| Histogram gradient boosting | 0.7494 +/- 0.0061 | 0.7511 | 0.3015 |
-| Lasso logistic | 0.7481 +/- 0.0033 | 0.7492 | 0.2951 |
-| Ridge logistic | 0.7473 +/- 0.0028 | 0.7483 | 0.2958 |
-| Weak-penalty logistic | 0.7456 +/- 0.0037 | 0.7473 | 0.2975 |
-| Random forest | 0.7229 +/- 0.0030 | 0.7221 | 0.2719 |
-| Decision tree | 0.7003 +/- 0.0081 | 0.7038 | 0.2651 |
+The model was selected by CV ROC-AUC, and all holdout scores come from the untouched 20% test split. Full details are in `outputs/leaderboard.csv` and `outputs/metrics.json`.
