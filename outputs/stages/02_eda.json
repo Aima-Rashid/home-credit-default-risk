@@ -1,0 +1,36 @@
+{
+  "default_rate": 0.08072908198107379,
+  "majority_accuracy": 0.9192709180189262,
+  "education_default_rates": {
+    "Academic degree": 0.022222222222222223,
+    "Higher education": 0.05383622033219041,
+    "Secondary / secondary special": 0.08896267460499198,
+    "Incomplete higher": 0.09142030848329048,
+    "Lower secondary": 0.11067019400352733
+  },
+  "top_negative_correlations": {
+    "EXT_SOURCE_3": -0.18046261532726024,
+    "EXT_SOURCE_2": -0.15858610406215967,
+    "EXT_SOURCE_1": -0.1566791893544834,
+    "AGE_YEARS": -0.07968249814911244,
+    "EMPLOYED_YEARS": -0.0747160382054927
+  },
+  "top_positive_correlations": {
+    "CREDIT_TO_GOODS": 0.06774305363507414,
+    "REGION_RATING_CLIENT_W_CITY": 0.06044397652198867,
+    "REGION_RATING_CLIENT": 0.05781560866457353,
+    "DAYS_LAST_PHONE_CHANGE": 0.05528165977667004,
+    "REG_CITY_NOT_WORK_CITY": 0.05080645054657418
+  },
+  "education_chi_squared": {
+    "statistic": 598.5171846632092,
+    "p_value": 3.244442879011724e-128,
+    "cramers_v": 0.05695515857646084
+  },
+  "age_welch_test": {
+    "statistic": 35.52137262552362,
+    "p_value": 4.228200711608303e-267,
+    "mean_age_label_0": 44.16918633288797,
+    "mean_age_label_1": 40.67259591955462
+  }
+}
