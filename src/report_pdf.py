@@ -14,6 +14,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 TITLE = "Credit Default Risk Prediction"
 MEMBERS = [("Bisma Nawaz", "23F-0844"), ("Aima Rashid", "23F-0830")]
 INSTRUCTORS = "Dr. Rabia Maqsood, Mrs. Faryal Saud"
+REPO = "https://github.com/Aima-Rashid/home-credit-default-risk"
 WORK = [
     ("Phase 1", "Data cleaning", "Bisma Nawaz",
      "Loading and shape checks, missing-value analysis, DAYS_EMPLOYED anomaly, outliers, stratified split, cleaned datasets"),
@@ -134,6 +135,8 @@ def build(path, metrics, leaderboard, figures):
           p("<b>Submitted by</b>", CENTER)]
     s += [p(f"{name} ({roll})", CENTER) for name, roll in MEMBERS]
     s += [Spacer(1, 0.8*cm), p("<b>Course instructors</b>", CENTER), p(INSTRUCTORS, CENTER),
+          Spacer(1, 0.8*cm), p("<b>GitHub repository</b>", CENTER),
+          p(f'<link href="{REPO}" color="#1a4f8b"><u>{REPO}</u></link>', CENTER),
           Spacer(1, 0.8*cm), p("Fall 2026", CENTER), p(date.today().strftime("%B %Y"), CENTER),
           NextPageTemplate("main"), PageBreak()]
 
@@ -175,7 +178,7 @@ def build(path, metrics, leaderboard, figures):
             "evaluation and documentation. One rule shaped the whole design. Nothing that is learned from data "
             "(an imputation value, an encoding, a scaler, a threshold) is allowed to see the validation or test rows "
             "before it is used on them. Each phase lives in its own notebook in the <i>notebooks/</i> folder of our "
-            "GitHub repository, and the shared code sits in <i>src/</i>.")]
+            f"GitHub repository (<link href=\"{REPO}\" color=\"#1a4f8b\"><u>{REPO}</u></link>), and the shared code sits in <i>src/</i>.")]
 
     # ---------- 2 data and cleaning ----------
     s += [p("2. Data and Cleaning", H1),
@@ -424,7 +427,8 @@ def build(path, metrics, leaderboard, figures):
             "adding the bureau and previous-application tables, calibrating the probabilities, and choosing the threshold "
             "from actual business costs."),
           p("Reproducibility", H2),
-          p("Everything in this report can be regenerated from the repository. After placing the three CSV files in "
+          p(f"Everything in this report can be regenerated from our repository at "
+            f"<link href=\"{REPO}\" color=\"#1a4f8b\"><u>{REPO}</u></link>. After cloning it and placing the three CSV files in "
             "<i>data/</i>, run notebooks 01 to 05 in order. Notebook 05 rebuilds the leaderboard, the figures, this PDF "
             "and the viva slides. The cleaned datasets are in <i>cleaned_data/</i>.")]
 
