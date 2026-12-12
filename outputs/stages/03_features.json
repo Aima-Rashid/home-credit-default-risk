@@ -1,0 +1,16 @@
+{
+  "engineered_features": [
+    "CREDIT_TO_INCOME",
+    "ANNUITY_TO_INCOME",
+    "ANNUITY_TO_CREDIT",
+    "CREDIT_TO_GOODS",
+    "EMPLOYED_TO_AGE",
+    "INCOME_PER_FAMILY_MEMBER"
+  ],
+  "dropped_columns": [],
+  "encoded_feature_count": 244,
+  "class_weights": [
+    0.5439039248107215,
+    6.194251734390486
+  ]
+}
