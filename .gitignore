@@ -1,0 +1,10 @@
+data/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.deps/
+outputs/cleaned_train.csv.gz
+outputs/cleaned_test.csv.gz
+outputs/model.joblib
+outputs/run.log
+outputs/holdout_predictions.csv

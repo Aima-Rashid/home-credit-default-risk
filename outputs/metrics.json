@@ -1,0 +1,733 @@
+{
+  "seed": 42,
+  "fitting_budget": 50000,
+  "final_fit_rows": 50000,
+  "train_shape": [
+    307511,
+    122
+  ],
+  "inference_shape": [
+    48744,
+    121
+  ],
+  "dictionary_shape": [
+    219,
+    5
+  ],
+  "split_rows": {
+    "training": 184506,
+    "validation": 61502,
+    "holdout": 61503
+  },
+  "eda": {
+    "default_rate": 0.08072908198107379,
+    "majority_accuracy": 0.9192709180189262,
+    "employment_sentinel_count": 33122,
+    "rare_gender_xna_count": 1,
+    "zero_variance_columns": [],
+    "car_age_missing_by_car_ownership": {
+      "N": 1.0,
+      "Y": 6.391716335629025e-05
+    },
+    "ext_source_3_missing_by_income_type": {
+      "Businessman": 0.5,
+      "Commercial associate": 0.20997577113036994,
+      "Maternity leave": 1.0,
+      "Pensioner": 0.19775939123082498,
+      "State servant": 0.14645082839337284,
+      "Student": 0.42857142857142855,
+      "Unemployed": 0.7272727272727273,
+      "Working": 0.2003841229193342
+    },
+    "ext_source_missingness_chi_square": {
+      "statistic": 295.1257204747795,
+      "p_value": 6.64508380898629e-60
+    },
+    "outliers": {
+      "AMT_INCOME_TOTAL": {
+        "q1": 112500.0,
+        "q3": 202500.0,
+        "p99": 460346.62500001653,
+        "max": 18000090.0,
+        "outside_iqr_fences": 8445
+      },
+      "AMT_CREDIT": {
+        "q1": 270000.0,
+        "q3": 808650.0,
+        "p99": 1867585.500000001,
+        "max": 4050000.0,
+        "outside_iqr_fences": 3978
+      }
+    },
+    "education_chi_squared": {
+      "statistic": 598.5171846632092,
+      "p_value": 3.244442879011724e-128,
+      "cramers_v": 0.05695515857646084
+    },
+    "age_welch_test": {
+      "statistic": 35.52137262552369,
+      "p_value": 4.228200711598654e-267,
+      "mean_age_label_0": 44.16918633288797,
+      "mean_age_label_1": 40.67259591955461
+    },
+    "education_default_rates": {
+      "Academic degree": 0.022222222222222223,
+      "Higher education": 0.05383622033219041,
+      "Secondary / secondary special": 0.08896267460499198,
+      "Incomplete higher": 0.09142030848329048,
+      "Lower secondary": 0.11067019400352733
+    },
+    "top_negative_correlations": {
+      "EXT_SOURCE_3": -0.18046261532726032,
+      "EXT_SOURCE_2": -0.1585861040621598,
+      "EXT_SOURCE_1": -0.15667918935448338,
+      "AGE_YEARS": -0.07968249814911256,
+      "EMPLOYED_YEARS": -0.07471603820549264
+    },
+    "top_positive_correlations": {
+      "CREDIT_TO_GOODS": 0.06774305363507419,
+      "REGION_RATING_CLIENT_W_CITY": 0.06044397652198872,
+      "REGION_RATING_CLIENT": 0.057815608664573484,
+      "DAYS_LAST_PHONE_CHANGE": 0.05528165977666996,
+      "REG_CITY_NOT_WORK_CITY": 0.0508064505465742
+    }
+  },
+  "ols": {
+    "min": -0.4527992644553486,
+    "max": 0.7093815273928153,
+    "below_zero": 7585,
+    "above_one": 0,
+    "residual_sd_by_quintile": [
+      0.1285535581718032,
+      0.19067524399295782,
+      0.2325454373586779,
+      0.287065806313549,
+      0.39628611078054193
+    ],
+    "outlier_experiment_mean_absolute_score_shift": 0.0008721171704287026,
+    "outlier_experiment_max_absolute_score_shift": 0.1910269234715637,
+    "validation_roc_auc": 0.7432523516891976
+  },
+  "models": {
+    "Weak-penalty logistic": {
+      "configuration": "C=1000",
+      "cv_mean": 0.7456194361079079,
+      "cv_std": 0.0037023450358190293,
+      "candidate_cv_scores": {
+        "C=1000": [
+          0.7412181727793242,
+          0.7509537360743013,
+          0.7431929763874509,
+          0.7463848159528903,
+          0.7463474793455729
+        ]
+      },
+      "validation_roc_auc": 0.7424199226376204,
+      "validation_threshold": 0.14172315578852504,
+      "test": {
+        "roc_auc": 0.7472585041770871,
+        "average_precision": 0.23396521366035386,
+        "log_loss": 0.2490451638465018,
+        "brier": 0.06827869438674852,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.5037037037037037,
+          "recall": 0.013695871097683786,
+          "f1": 0.02666666666666667,
+          "confusion_matrix": [
+            [
+              56471,
+              67
+            ],
+            [
+              4897,
+              68
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.14172315578852504,
+          "precision": 0.22555139409071992,
+          "recall": 0.4366565961732125,
+          "f1": 0.2974548946971256,
+          "confusion_matrix": [
+            [
+              49094,
+              7444
+            ],
+            [
+              2797,
+              2168
+            ]
+          ]
+        }
+      }
+    },
+    "Ridge logistic": {
+      "configuration": "C=0.03, balanced",
+      "cv_mean": 0.7473397152889739,
+      "cv_std": 0.0027631490438610354,
+      "candidate_cv_scores": {
+        "C=0.03, balanced": [
+          0.7434510992981291,
+          0.7511367082103466,
+          0.7465794650559736,
+          0.7475915018517196,
+          0.7479398020287009
+        ],
+        "C=1.0, balanced": [
+          0.7418513129130376,
+          0.7501314499929236,
+          0.7449797898419055,
+          0.7465613657570646,
+          0.7470882542595844
+        ]
+      },
+      "validation_roc_auc": 0.7434926598790363,
+      "validation_threshold": 0.6603921113818932,
+      "test": {
+        "roc_auc": 0.7482502566606096,
+        "average_precision": 0.2338065249659913,
+        "log_loss": 0.589993596121271,
+        "brier": 0.20235836648117286,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.15978941377347752,
+          "recall": 0.6785498489425982,
+          "f1": 0.2586663595531498,
+          "confusion_matrix": [
+            [
+              38823,
+              17715
+            ],
+            [
+              1596,
+              3369
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.6603921113818932,
+          "precision": 0.22999552972731335,
+          "recall": 0.41450151057401813,
+          "f1": 0.2958384244950765,
+          "confusion_matrix": [
+            [
+              49648,
+              6890
+            ],
+            [
+              2907,
+              2058
+            ]
+          ]
+        }
+      }
+    },
+    "Lasso logistic": {
+      "configuration": "C=0.03, balanced",
+      "cv_mean": 0.7480926836162951,
+      "cv_std": 0.003253217615104089,
+      "candidate_cv_scores": {
+        "C=0.003, balanced": [
+          0.730153889873436,
+          0.7442416768805493,
+          0.7386771073001845,
+          0.7356691799655941,
+          0.7378158518152509
+        ],
+        "C=0.03, balanced": [
+          0.7438056233368668,
+          0.752828502819463,
+          0.7475075365421284,
+          0.74892740625528,
+          0.7473943491277375
+        ]
+      },
+      "validation_roc_auc": 0.7443602110612411,
+      "validation_threshold": 0.6727756964892625,
+      "test": {
+        "roc_auc": 0.7492150062998918,
+        "average_precision": 0.23467224112881235,
+        "log_loss": 0.59143733393236,
+        "brier": 0.20296865416230322,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.1595619128546476,
+          "recall": 0.6807653575025177,
+          "f1": 0.2585283769313141,
+          "confusion_matrix": [
+            [
+              38735,
+              17803
+            ],
+            [
+              1585,
+              3380
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.6727756964892625,
+          "precision": 0.2392638036809816,
+          "recall": 0.3848942598187311,
+          "f1": 0.29508956145768994,
+          "confusion_matrix": [
+            [
+              50462,
+              6076
+            ],
+            [
+              3054,
+              1911
+            ]
+          ]
+        }
+      }
+    },
+    "Decision tree": {
+      "configuration": "depth=7, balanced",
+      "cv_mean": 0.7002735475771594,
+      "cv_std": 0.00811760743876355,
+      "candidate_cv_scores": {
+        "depth=4, balanced": [
+          0.6876251557085075,
+          0.699682603213157,
+          0.6955983365982332,
+          0.6924672321049936,
+          0.7018572552528985
+        ],
+        "depth=7, balanced": [
+          0.6871805336606508,
+          0.7007624653750714,
+          0.7052505126040094,
+          0.7084494177240803,
+          0.6997248085219852
+        ]
+      },
+      "validation_roc_auc": 0.7017827340154451,
+      "validation_threshold": 0.6307613488738026,
+      "test": {
+        "roc_auc": 0.703843352581944,
+        "average_precision": 0.18198372466883067,
+        "log_loss": 0.6253910137810462,
+        "brier": 0.21051520775197907,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.1402944079653234,
+          "recall": 0.6584088620342397,
+          "f1": 0.23130262506191185,
+          "confusion_matrix": [
+            [
+              36506,
+              20032
+            ],
+            [
+              1696,
+              3269
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.6307613488738026,
+          "precision": 0.19687194525904203,
+          "recall": 0.4056394763343404,
+          "f1": 0.2650871997367555,
+          "confusion_matrix": [
+            [
+              48322,
+              8216
+            ],
+            [
+              2951,
+              2014
+            ]
+          ]
+        }
+      }
+    },
+    "Random forest": {
+      "configuration": "48 trees, depth=9, balanced_subsample",
+      "cv_mean": 0.7228507407200854,
+      "cv_std": 0.0029549184077357327,
+      "candidate_cv_scores": {
+        "48 trees, depth=9, balanced_subsample": [
+          0.7192333679644155,
+          0.7231137091769027,
+          0.7211244982590335,
+          0.7271064699323344,
+          0.7236756582677409
+        ]
+      },
+      "validation_roc_auc": 0.719296981696575,
+      "validation_threshold": 0.5297452139866035,
+      "test": {
+        "roc_auc": 0.7220685767509714,
+        "average_precision": 0.20740482458273324,
+        "log_loss": 0.5488027574561255,
+        "brier": 0.18185370276590793,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.1761035824500201,
+          "recall": 0.5287009063444109,
+          "f1": 0.26420411655175885,
+          "confusion_matrix": [
+            [
+              44257,
+              12281
+            ],
+            [
+              2340,
+              2625
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.5297452139866035,
+          "precision": 0.1965520337613361,
+          "recall": 0.4408862034239678,
+          "f1": 0.27189169047323314,
+          "confusion_matrix": [
+            [
+              47590,
+              8948
+            ],
+            [
+              2776,
+              2189
+            ]
+          ]
+        }
+      }
+    },
+    "Histogram gradient boosting": {
+      "configuration": "leaves=15, early stopping",
+      "cv_mean": 0.7493828317659675,
+      "cv_std": 0.006092624873874629,
+      "candidate_cv_scores": {
+        "leaves=15, early stopping": [
+          0.7386628180913675,
+          0.7538887021563737,
+          0.7519144535894887,
+          0.7510381367962231,
+          0.7514100481963848
+        ],
+        "leaves=31, early stopping": [
+          0.7408024850069937,
+          0.7516731510447947,
+          0.7496093312345667,
+          0.7487349094745108,
+          0.7497291487912586
+        ]
+      },
+      "validation_roc_auc": 0.745769013192993,
+      "validation_threshold": 0.13371797803052818,
+      "test": {
+        "roc_auc": 0.751077267427584,
+        "average_precision": 0.2390079564618563,
+        "log_loss": 0.24788333975824775,
+        "brier": 0.06807898555119409,
+        "default": {
+          "threshold": 0.5,
+          "precision": 0.5797101449275363,
+          "recall": 0.016112789526686808,
+          "f1": 0.0313541054281795,
+          "confusion_matrix": [
+            [
+              56480,
+              58
+            ],
+            [
+              4885,
+              80
+            ]
+          ]
+        },
+        "tuned": {
+          "threshold": 0.13371797803052818,
+          "precision": 0.22490835232339246,
+          "recall": 0.45720040281973817,
+          "f1": 0.30150086332846326,
+          "confusion_matrix": [
+            [
+              48715,
+              7823
+            ],
+            [
+              2695,
+              2270
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "selected_model": "Histogram gradient boosting",
+  "interpretation": {
+    "best_logistic": "Lasso logistic",
+    "lasso_zero_count": 165,
+    "lasso_zero_features": [
+      "numeric__FLAG_MOBIL",
+      "numeric__FLAG_EMP_PHONE",
+      "numeric__FLAG_CONT_MOBILE",
+      "numeric__FLAG_EMAIL",
+      "numeric__REGION_RATING_CLIENT",
+      "numeric__HOUR_APPR_PROCESS_START",
+      "numeric__REG_REGION_NOT_LIVE_REGION",
+      "numeric__REG_REGION_NOT_WORK_REGION",
+      "numeric__REG_CITY_NOT_WORK_CITY",
+      "numeric__LIVE_CITY_NOT_WORK_CITY",
+      "numeric__APARTMENTS_AVG",
+      "numeric__BASEMENTAREA_AVG",
+      "numeric__YEARS_BEGINEXPLUATATION_AVG",
+      "numeric__YEARS_BUILD_AVG",
+      "numeric__COMMONAREA_AVG",
+      "numeric__ELEVATORS_AVG",
+      "numeric__ENTRANCES_AVG",
+      "numeric__FLOORSMAX_AVG",
+      "numeric__FLOORSMIN_AVG",
+      "numeric__LANDAREA_AVG",
+      "numeric__LIVINGAPARTMENTS_AVG",
+      "numeric__LIVINGAREA_AVG",
+      "numeric__NONLIVINGAPARTMENTS_AVG",
+      "numeric__NONLIVINGAREA_AVG",
+      "numeric__APARTMENTS_MODE",
+      "numeric__BASEMENTAREA_MODE",
+      "numeric__YEARS_BEGINEXPLUATATION_MODE",
+      "numeric__YEARS_BUILD_MODE",
+      "numeric__COMMONAREA_MODE",
+      "numeric__ELEVATORS_MODE",
+      "numeric__ENTRANCES_MODE",
+      "numeric__FLOORSMAX_MODE",
+      "numeric__FLOORSMIN_MODE",
+      "numeric__LANDAREA_MODE",
+      "numeric__LIVINGAPARTMENTS_MODE",
+      "numeric__LIVINGAREA_MODE",
+      "numeric__NONLIVINGAPARTMENTS_MODE",
+      "numeric__NONLIVINGAREA_MODE",
+      "numeric__APARTMENTS_MEDI",
+      "numeric__BASEMENTAREA_MEDI",
+      "numeric__YEARS_BUILD_MEDI",
+      "numeric__COMMONAREA_MEDI",
+      "numeric__ELEVATORS_MEDI",
+      "numeric__ENTRANCES_MEDI",
+      "numeric__FLOORSMAX_MEDI",
+      "numeric__FLOORSMIN_MEDI",
+      "numeric__LANDAREA_MEDI",
+      "numeric__LIVINGAPARTMENTS_MEDI",
+      "numeric__LIVINGAREA_MEDI",
+      "numeric__NONLIVINGAPARTMENTS_MEDI",
+      "numeric__NONLIVINGAREA_MEDI",
+      "numeric__OBS_60_CNT_SOCIAL_CIRCLE",
+      "numeric__FLAG_DOCUMENT_2",
+      "numeric__FLAG_DOCUMENT_4",
+      "numeric__FLAG_DOCUMENT_6",
+      "numeric__FLAG_DOCUMENT_7",
+      "numeric__FLAG_DOCUMENT_8",
+      "numeric__FLAG_DOCUMENT_9",
+      "numeric__FLAG_DOCUMENT_10",
+      "numeric__FLAG_DOCUMENT_11",
+      "numeric__FLAG_DOCUMENT_12",
+      "numeric__FLAG_DOCUMENT_13",
+      "numeric__FLAG_DOCUMENT_14",
+      "numeric__FLAG_DOCUMENT_15",
+      "numeric__FLAG_DOCUMENT_17",
+      "numeric__FLAG_DOCUMENT_18",
+      "numeric__FLAG_DOCUMENT_19",
+      "numeric__FLAG_DOCUMENT_20",
+      "numeric__FLAG_DOCUMENT_21",
+      "numeric__AMT_REQ_CREDIT_BUREAU_HOUR",
+      "numeric__AMT_REQ_CREDIT_BUREAU_DAY",
+      "numeric__AMT_REQ_CREDIT_BUREAU_WEEK",
+      "numeric__AMT_REQ_CREDIT_BUREAU_YEAR",
+      "numeric__DAYS_EMPLOYED_ANOM",
+      "numeric__CREDIT_TO_INCOME",
+      "numeric__ANNUITY_TO_CREDIT",
+      "numeric__INCOME_PER_FAMILY_MEMBER",
+      "numeric__missingindicator_AMT_ANNUITY",
+      "numeric__missingindicator_AMT_GOODS_PRICE",
+      "numeric__missingindicator_OWN_CAR_AGE",
+      "numeric__missingindicator_EXT_SOURCE_2",
+      "numeric__missingindicator_APARTMENTS_AVG",
+      "numeric__missingindicator_YEARS_BEGINEXPLUATATION_AVG",
+      "numeric__missingindicator_YEARS_BUILD_AVG",
+      "numeric__missingindicator_ELEVATORS_AVG",
+      "numeric__missingindicator_ENTRANCES_AVG",
+      "numeric__missingindicator_FLOORSMAX_AVG",
+      "numeric__missingindicator_FLOORSMIN_AVG",
+      "numeric__missingindicator_LANDAREA_AVG",
+      "numeric__missingindicator_LIVINGAPARTMENTS_AVG",
+      "numeric__missingindicator_LIVINGAREA_AVG",
+      "numeric__missingindicator_APARTMENTS_MODE",
+      "numeric__missingindicator_YEARS_BEGINEXPLUATATION_MODE",
+      "numeric__missingindicator_YEARS_BUILD_MODE",
+      "numeric__missingindicator_COMMONAREA_MODE",
+      "numeric__missingindicator_ELEVATORS_MODE",
+      "numeric__missingindicator_ENTRANCES_MODE",
+      "numeric__missingindicator_FLOORSMAX_MODE",
+      "numeric__missingindicator_FLOORSMIN_MODE",
+      "numeric__missingindicator_LANDAREA_MODE",
+      "numeric__missingindicator_LIVINGAPARTMENTS_MODE",
+      "numeric__missingindicator_LIVINGAREA_MODE",
+      "numeric__missingindicator_APARTMENTS_MEDI",
+      "numeric__missingindicator_YEARS_BEGINEXPLUATATION_MEDI",
+      "numeric__missingindicator_YEARS_BUILD_MEDI",
+      "numeric__missingindicator_ELEVATORS_MEDI",
+      "numeric__missingindicator_ENTRANCES_MEDI",
+      "numeric__missingindicator_FLOORSMAX_MEDI",
+      "numeric__missingindicator_FLOORSMIN_MEDI",
+      "numeric__missingindicator_LANDAREA_MEDI",
+      "numeric__missingindicator_LIVINGAPARTMENTS_MEDI",
+      "numeric__missingindicator_LIVINGAREA_MEDI",
+      "numeric__missingindicator_NONLIVINGAREA_MEDI",
+      "numeric__missingindicator_TOTALAREA_MODE",
+      "numeric__missingindicator_OBS_30_CNT_SOCIAL_CIRCLE",
+      "numeric__missingindicator_DEF_30_CNT_SOCIAL_CIRCLE",
+      "numeric__missingindicator_OBS_60_CNT_SOCIAL_CIRCLE",
+      "numeric__missingindicator_DEF_60_CNT_SOCIAL_CIRCLE",
+      "numeric__missingindicator_EMPLOYED_YEARS",
+      "numeric__missingindicator_ANNUITY_TO_INCOME",
+      "numeric__missingindicator_ANNUITY_TO_CREDIT",
+      "numeric__missingindicator_CREDIT_TO_GOODS",
+      "numeric__missingindicator_EMPLOYED_TO_AGE",
+      "category__NAME_CONTRACT_TYPE_Cash loans",
+      "category__FLAG_OWN_REALTY_Y",
+      "category__NAME_TYPE_SUITE_Children",
+      "category__NAME_TYPE_SUITE_Family",
+      "category__NAME_TYPE_SUITE_Group of people",
+      "category__NAME_TYPE_SUITE_Other_A",
+      "category__NAME_TYPE_SUITE_Other_B",
+      "category__NAME_TYPE_SUITE_Spouse, partner",
+      "category__NAME_TYPE_SUITE___MISSING__",
+      "category__NAME_INCOME_TYPE_Commercial associate",
+      "category__NAME_INCOME_TYPE_State servant",
+      "category__NAME_INCOME_TYPE_infrequent_sklearn",
+      "category__NAME_EDUCATION_TYPE_Academic degree",
+      "category__NAME_EDUCATION_TYPE_Incomplete higher",
+      "category__NAME_EDUCATION_TYPE_Lower secondary",
+      "category__NAME_FAMILY_STATUS_Civil marriage",
+      "category__NAME_FAMILY_STATUS_Separated",
+      "category__NAME_FAMILY_STATUS_Single / not married",
+      "category__NAME_FAMILY_STATUS_Widow",
+      "category__NAME_HOUSING_TYPE_Co-op apartment",
+      "category__NAME_HOUSING_TYPE_Municipal apartment",
+      "category__NAME_HOUSING_TYPE_Office apartment",
+      "category__NAME_HOUSING_TYPE_With parents",
+      "category__WEEKDAY_APPR_PROCESS_START_FRIDAY",
+      "category__WEEKDAY_APPR_PROCESS_START_SATURDAY",
+      "category__WEEKDAY_APPR_PROCESS_START_THURSDAY",
+      "category__WEEKDAY_APPR_PROCESS_START_TUESDAY",
+      "category__FONDKAPREMONT_MODE_not specified",
+      "category__FONDKAPREMONT_MODE_org spec account",
+      "category__FONDKAPREMONT_MODE_reg oper account",
+      "category__FONDKAPREMONT_MODE_reg oper spec account",
+      "category__HOUSETYPE_MODE___MISSING__",
+      "category__HOUSETYPE_MODE_specific housing",
+      "category__HOUSETYPE_MODE_terraced house",
+      "category__WALLSMATERIAL_MODE_Block",
+      "category__WALLSMATERIAL_MODE_Mixed",
+      "category__WALLSMATERIAL_MODE_Monolithic",
+      "category__WALLSMATERIAL_MODE_Others",
+      "category__WALLSMATERIAL_MODE___MISSING__",
+      "category__EMERGENCYSTATE_MODE_Yes",
+      "category__EMERGENCYSTATE_MODE___MISSING__",
+      "frequency__OCCUPATION_TYPE_frequency"
+    ],
+    "coefficient_count": 241,
+    "ridge_l2_norm": 2.2482509639949417,
+    "weak_penalty_l2_norm": 26.033943631184112,
+    "leading_odds_ratios": [
+      {
+        "feature": "numeric__EXT_SOURCE_1",
+        "coefficient": -1.4368767139644696,
+        "odds_ratio": 0.23766890865142998,
+        "abs_coefficient": 1.4368767139644696
+      },
+      {
+        "feature": "numeric__EXT_SOURCE_3",
+        "coefficient": -0.6081541151076049,
+        "odds_ratio": 0.5443547584820945,
+        "abs_coefficient": 0.6081541151076049
+      },
+      {
+        "feature": "numeric__EXT_SOURCE_2",
+        "coefficient": -0.5171344166830218,
+        "odds_ratio": 0.5962266394402117,
+        "abs_coefficient": 0.5171344166830218
+      },
+      {
+        "feature": "category__CODE_GENDER_F",
+        "coefficient": -0.31558562922347005,
+        "odds_ratio": 0.729361613697671,
+        "abs_coefficient": 0.31558562922347005
+      },
+      {
+        "feature": "numeric__missingindicator_EXT_SOURCE_1",
+        "coefficient": 0.26702757226584073,
+        "odds_ratio": 1.3060764573214894,
+        "abs_coefficient": 0.26702757226584073
+      },
+      {
+        "feature": "category__NAME_EDUCATION_TYPE_Higher education",
+        "coefficient": -0.2657504756369088,
+        "odds_ratio": 0.7666303965983144,
+        "abs_coefficient": 0.2657504756369088
+      },
+      {
+        "feature": "category__FLAG_OWN_CAR_Y",
+        "coefficient": -0.23626276127908258,
+        "odds_ratio": 0.7895731774149446,
+        "abs_coefficient": 0.23626276127908258
+      },
+      {
+        "feature": "numeric__FLAG_DOCUMENT_16",
+        "coefficient": -0.2082691756047641,
+        "odds_ratio": 0.8119884398134345,
+        "abs_coefficient": 0.2082691756047641
+      }
+    ],
+    "leading_importances": [
+      {
+        "feature": "EXT_SOURCE_2",
+        "mean_auc_drop": 0.04875066792643795,
+        "std_auc_drop": 0.0010492195434391172
+      },
+      {
+        "feature": "EXT_SOURCE_3",
+        "mean_auc_drop": 0.047947386859454155,
+        "std_auc_drop": 0.011831586993216348
+      },
+      {
+        "feature": "EXT_SOURCE_1",
+        "mean_auc_drop": 0.02875533898814897,
+        "std_auc_drop": 0.0014933242743044861
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "mean_auc_drop": 0.007878877954358099,
+        "std_auc_drop": 0.0012332310653913603
+      },
+      {
+        "feature": "ANNUITY_TO_CREDIT",
+        "mean_auc_drop": 0.005985682488118926,
+        "std_auc_drop": 0.00035917633611826094
+      },
+      {
+        "feature": "AMT_ANNUITY",
+        "mean_auc_drop": 0.00554865512348246,
+        "std_auc_drop": 0.000739584770923285
+      },
+      {
+        "feature": "OWN_CAR_AGE",
+        "mean_auc_drop": 0.0036448436078998503,
+        "std_auc_drop": 0.0014827082249612156
+      },
+      {
+        "feature": "AGE_YEARS",
+        "mean_auc_drop": 0.0030521141862268064,
+        "std_auc_drop": 0.00136062365751205
+      }
+    ]
+  },
+  "dropped_columns": []
+}
