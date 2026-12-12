@@ -1,10 +1,13 @@
+# Raw course data: download from Google Classroom (see README)
 data/
 __pycache__/
 .ipynb_checkpoints/
 .venv/
 .deps/
-outputs/cleaned_train.csv.gz
-outputs/cleaned_test.csv.gz
+# Local-only artifacts (fitted models, holdout rows with application IDs, logs)
 outputs/model.joblib
-outputs/run.log
+outputs/models.joblib
 outputs/holdout_predictions.csv
+outputs/run.log
+# Old location of the cleaned files (now in cleaned_data/)
+outputs/cleaned_*.csv.gz

@@ -14,9 +14,17 @@ TITLE = "Credit Default Risk Prediction"
 MEMBERS = "Bisma Nawaz (23F-0844)  |  Aima Rashid (23F-0830)"
 INK = "#172c42"
 ACCENT = "#146f72"
+WORK_DISTRIBUTION = [
+    ("Phase 1 / Data cleaning", "Bisma Nawaz", "Shape checks, missingness, sentinel and outlier fixes, split"),
+    ("Phase 2 / EDA and statistical tests", "Bisma Nawaz", "Imbalance, distributions, default rates, correlations, tests"),
+    ("Phase 3 / Feature engineering", "Bisma Nawaz", "Six ratio features, ColumnTransformer, class weighting"),
+    ("Phase 4 / Classification modeling", "Aima Rashid", "OLS diagnostic, logistic suite, tree ensembles, 5-fold CV"),
+    ("Phase 5 / Evaluation and explainability", "Aima Rashid", "Leaderboard, thresholds, ROC/PR, odds ratios, errors"),
+    ("Phase 6 / Documentation", "Aima Rashid", "Repository, README, report, slides, dashboard"),
+]
 
 
-def report_page(pdf, title, paragraphs=(), figures=(), table=None):
+def report_page(pdf, title, paragraphs=(), figures=(), table=None, col_widths=None):
     fig = plt.figure(figsize=(11.7, 8.3), facecolor="white")
     fig.text(.07, .92, title, color=INK, fontsize=25, weight="bold")
     fig.text(.07, .047, "DATA SCIENCE  /  HOME CREDIT DEFAULT RISK", color=ACCENT, fontsize=9, weight="bold")
@@ -36,7 +44,7 @@ def report_page(pdf, title, paragraphs=(), figures=(), table=None):
         ax = fig.add_axes([.06, .15, .88, max(.22, y-.17)])
         ax.axis("off")
         displayed = ax.table(cellText=table.values, colLabels=table.columns, loc="upper center",
-                             cellLoc="center", colWidths=[.26]+[.74/(len(table.columns)-1)]*(len(table.columns)-1))
+                             cellLoc="center", colWidths=col_widths or [.26]+[.74/(len(table.columns)-1)]*(len(table.columns)-1))
         displayed.auto_set_font_size(False)
         displayed.set_fontsize(9)
         displayed.scale(1, 1.9)
@@ -82,6 +90,10 @@ def make_pdf(output, report_dir, metrics, leaderboard):
             f"The aim is to rank applicants by the probability of recorded repayment difficulties (TARGET = 1). The selected model was {winner}, with held-out ROC-AUC {test['roc_auc']:.4f} and average precision {test['average_precision']:.4f}.",
             "Source: course-provided Home Credit application tables and data dictionary. The labeled table supports training and evaluation. The unlabeled application table is used for inference.",
         ])
+        work = pd.DataFrame(WORK_DISTRIBUTION, columns=["Project part", "Responsible member", "Scope"])
+        report_page(pdf, "Work distribution", [
+            "Bisma Nawaz (23F-0844) was responsible for the first half of the project (Phases 1 to 3). Aima Rashid (23F-0830) was responsible for the second half (Phases 4 to 6). Both members reviewed the full pipeline.",
+        ], table=work, col_widths=[.28, .16, .56])
         report_page(pdf, "1 / Data cleaning and split", [
             f"Verified {metrics['train_shape'][0]:,} labeled rows and {metrics['inference_shape'][0]:,} unlabeled rows. The labeled table contains 122 columns, including TARGET. The unlabeled table contains 121. IDs were checked for uniqueness and overlap.",
             f"Stratification preserved the class ratio across {split['training']:,} training, {split['validation']:,} validation, and {split['holdout']:,} holdout records. ID and TARGET were excluded from features. Only the training split informed the EDA. The fitting budget was applied inside each training fold and during the final fit.",
@@ -128,7 +140,7 @@ def make_pdf(output, report_dir, metrics, leaderboard):
             "Shuffling an important feature reduces validation AUC. Correlated features may substitute for each other, and neither permutation importance nor coefficients establish causality.",
         ], [f/"importance.png", f/"confusion_matrix.png"])
         report_page(pdf, "6 / Reproduction and limitations", [
-            "Run python -m src.train from the repository root to reconstruct the splits, fit models, save outputs, and score the unlabeled CSV in original ID order. Then run python -m src.reporting to regenerate this report and the viva deck.",
+            "Run the notebooks in notebooks/ in order (01 cleaning, 02 EDA, 03 features, 04 modeling, 05 evaluation). They rebuild the split, the cleaned datasets, the models, the predictions and this report. python -m src.train runs the same pipeline as one script.",
             "Holdout performance measures a random split from the same labeled source. Future cohorts can have different applicant distributions. Class weights can shift calibration, and predictive associations involving demographic or socioeconomic variables call for fairness evaluation before any operational use.",
             "Cleaned CSVs contain deterministic row-level cleaning and engineered features. Each model's fitted imputation and encoding are saved in the model bundle. Raw data are excluded from version control.",
         ])
@@ -191,7 +203,7 @@ def make_slides(output, report_dir, metrics, leaderboard):
         "Explain why the CV mean chooses hyperparameters and the model. The holdout is used for the reported final scores.",
         "Read one false negative and one false positive aloud. Adjusting the threshold changes both counts. F1 was tuned only on validation.",
         "Explain how to interpret an odds ratio and why correlated features can share permutation importance.",
-        "Open the notebook and show the saved inputs, plots and predictions. Discuss which data shifts could affect future results.",
+        "Open the phase notebooks or the Credit Risk Dashboard and show the inputs, plots and predictions. Discuss which data shifts could affect future results.",
     ]
     for page, note in zip(deck.slides, notes):
         page.notes_slide.notes_text_frame.text = note
@@ -200,12 +212,13 @@ def make_slides(output, report_dir, metrics, leaderboard):
 
 def main():
     output = ROOT / "outputs"
-    report_dir = ROOT / "report"
+    report_dir, slides_dir = ROOT / "reports", ROOT / "slides"
     report_dir.mkdir(exist_ok=True)
+    slides_dir.mkdir(exist_ok=True)
     metrics = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
     leaderboard = pd.read_csv(output / "leaderboard.csv")
     make_pdf(output, report_dir, metrics, leaderboard)
-    make_slides(output, report_dir, metrics, leaderboard)
+    make_slides(output, slides_dir, metrics, leaderboard)
 
 
 if __name__ == "__main__":

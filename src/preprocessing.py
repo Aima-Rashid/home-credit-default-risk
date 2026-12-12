@@ -10,6 +10,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, RobustScaler
 
 ROOT = Path(__file__).resolve().parents[1]
+CLEANED = ROOT / "cleaned_data"
 SEED = 42
 ID = "SK_ID_CURR"
 TARGET = "TARGET"

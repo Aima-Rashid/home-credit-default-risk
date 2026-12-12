@@ -15,7 +15,7 @@ from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
 from src.evaluation import audit, evaluate, evaluation_figures, save, tune_threshold
-from src.preprocessing import ID, ROOT, SEED, TARGET, clean_features, load_data, make_preprocessor
+from src.preprocessing import CLEANED, ID, ROOT, SEED, TARGET, clean_features, load_data, make_preprocessor
 
 
 def model_grid(threads):
@@ -156,21 +156,38 @@ def model_interpretation(fitted, model_results, pre, validation, y_valid, figure
             "leading_importances": importance_df.head(8).to_dict("records")}
 
 
-def run(data_dir, output, threads, fit_rows=50000):
-    figures = output / "figures"
-    figures.mkdir(parents=True, exist_ok=True)
-    raw, unlabeled, dictionary = load_data(data_dir)
-    labels = raw[TARGET]
-    dev_idx, test_idx = train_test_split(raw.index, test_size=.20, stratify=labels, random_state=SEED)
+def split_data(labels):
+    """Stratified 60/20/20 split, made before any imputer, encoder, scaler or model is fitted."""
+    dev_idx, test_idx = train_test_split(labels.index, test_size=.20, stratify=labels, random_state=SEED)
     train_idx, valid_idx = train_test_split(dev_idx, test_size=.25, stratify=labels.loc[dev_idx], random_state=SEED)
-    clean = clean_features(raw)
-    X, V, H = (clean.loc[ids] for ids in (train_idx, valid_idx, test_idx))
-    y, v, h = (labels.loc[ids] for ids in (train_idx, valid_idx, test_idx))
-    eda = audit(raw.loc[train_idx], X, y, dictionary, output, figures)
-    print(f"Rows: training={len(X)}, validation={len(V)}, holdout={len(H)}", flush=True)
+    return train_idx, valid_idx, test_idx
 
-    grid = model_grid(threads)
-    scores = compare_cv(X, y, grid, fit_rows)
+
+def split_column(index, train_idx, valid_idx, test_idx):
+    split = pd.Series("train", index=index)
+    split.loc[valid_idx] = "validation"
+    split.loc[test_idx] = "holdout"
+    return split
+
+
+def save_cleaned(clean, raw, labels, split, inference, unlabeled, folder):
+    """Write the cleaned datasets: row-level cleaning + engineered features, with the split assignment."""
+    folder.mkdir(parents=True, exist_ok=True)
+    gz = {"method": "gzip", "compresslevel": 6, "mtime": 1}
+    clean.assign(**{ID: raw[ID], TARGET: labels, "SPLIT": split}).to_csv(folder / "cleaned_train.csv.gz", index=False, compression=gz)
+    inference.assign(**{ID: unlabeled[ID]}).to_csv(folder / "cleaned_test.csv.gz", index=False, compression=gz)
+
+
+def load_cleaned(folder=CLEANED):
+    """Read the cleaned datasets back and return feature frames, labels and split indices."""
+    train = pd.read_csv(folder / "cleaned_train.csv.gz")
+    test = pd.read_csv(folder / "cleaned_test.csv.gz")
+    parts = {name: train.index[train["SPLIT"].eq(name)] for name in ("train", "validation", "holdout")}
+    return train, test, parts
+
+
+def fit_final_models(X, y, V, v, H, h, grid, scores, fit_rows, figures):
+    """Refit each family's best CV configuration on the training split, tune thresholds on validation, score the holdout."""
     fit_ids = fitting_indices(X.index, y, fit_rows)
     fit_y = y.loc[fit_ids]
     pre = make_preprocessor()
@@ -189,21 +206,11 @@ def run(data_dir, output, threads, fit_rows=50000):
                          "validation_threshold": threshold, "test": evaluate(h, pred[name], threshold)}
         fitted[name] = model
         print(f"Holdout: {name} => {results[name]['test']['roc_auc']:.4f}", flush=True)
-    del a, b, c
+    return {"preprocessor": pre, "fitted": fitted, "results": results, "holdout_probabilities": pred,
+            "ols": ols, "final_fit_rows": len(fit_ids), "fitting_budget": fit_rows}
 
-    winner = max(results, key=lambda name: results[name]["cv_mean"])
-    evaluation_figures(h, pred, results, winner, figures)
-    interpretation = model_interpretation(fitted, results, pre, V, v, figures, output)
-    inference = clean_features(unlabeled)
-    probability = fitted[winner].predict_proba(matrix_for(winner, pre.transform(inference)))[:, 1]
-    pd.DataFrame({ID: unlabeled[ID], TARGET: probability}).to_csv(output / "predictions.csv", index=False)
-    holdout_prediction = pred[winner] >= results[winner]["validation_threshold"]
-    error = pd.DataFrame({ID: raw.loc[test_idx, ID], TARGET: h, "probability": pred[winner], "prediction": holdout_prediction.astype(int)})
-    error.assign(error_type=np.select([h.eq(0) & holdout_prediction, h.eq(1) & ~holdout_prediction], ["FP", "FN"], default="correct")).to_csv(output / "holdout_predictions.csv", index=False)
-    clean.assign(**{ID: raw[ID], TARGET: labels}).to_csv(output / "cleaned_train.csv.gz", index=False, compression={"method": "gzip", "compresslevel": 1, "mtime": 1})
-    inference.assign(**{ID: unlabeled[ID]}).to_csv(output / "cleaned_test.csv.gz", index=False, compression={"method": "gzip", "compresslevel": 1, "mtime": 1})
-    joblib.dump({"preprocessor": pre, "estimator": fitted[winner], "model_name": winner,
-                 "threshold": results[winner]["validation_threshold"]}, output / "model.joblib")
+
+def leaderboard_table(results):
     table = []
     for name, result in sorted(results.items(), key=lambda item: -item[1]["cv_mean"]):
         row = {"model": name, "configuration": result["configuration"], "cv_roc_auc": result["cv_mean"],
@@ -213,16 +220,60 @@ def run(data_dir, output, threads, fit_rows=50000):
         for phase in ("default", "tuned"):
             row.update({f"{phase}_{key}": result["test"][phase][key] for key in ("threshold", "precision", "recall", "f1")})
         table.append(row)
-    pd.DataFrame(table).to_csv(output / "leaderboard.csv", index=False)
-    metrics = {"seed": SEED, "fitting_budget": fit_rows, "final_fit_rows": len(fit_ids), "train_shape": raw.shape, "inference_shape": unlabeled.shape, "dictionary_shape": dictionary.shape,
-               "split_rows": {"training": len(X), "validation": len(V), "holdout": len(H)},
-               "eda": eda, "ols": ols, "models": results, "selected_model": winner, "interpretation": interpretation,
-               "dropped_columns": sorted(set(X.columns) - set(pre.named_steps["drop_missing"].columns_))}
+    return pd.DataFrame(table)
+
+
+def evaluate_and_save(models, V, v, h, holdout_ids, inference, inference_ids, output, extra):
+    """Phase 5: figures, interpretation, predictions, leaderboard and metrics.json."""
+    figures = output / "figures"
+    pre, fitted, results, pred = (models[k] for k in ("preprocessor", "fitted", "results", "holdout_probabilities"))
+    winner = max(results, key=lambda name: results[name]["cv_mean"])
+    evaluation_figures(h, pred, results, winner, figures)
+    interpretation = model_interpretation(fitted, results, pre, V, v, figures, output)
+    probability = fitted[winner].predict_proba(matrix_for(winner, pre.transform(inference)))[:, 1]
+    predictions = pd.DataFrame({ID: inference_ids, TARGET: probability})
+    predictions.to_csv(output / "predictions.csv", index=False)
+    flagged = pred[winner] >= results[winner]["validation_threshold"]
+    error = pd.DataFrame({ID: holdout_ids, TARGET: h.to_numpy(), "probability": pred[winner], "prediction": flagged.astype(int)})
+    error["error_type"] = np.select([h.eq(0).to_numpy() & flagged, h.eq(1).to_numpy() & ~flagged], ["FP", "FN"], default="correct")
+    error.to_csv(output / "holdout_predictions.csv", index=False)
+    joblib.dump({"preprocessor": pre, "estimator": fitted[winner], "model_name": winner,
+                 "threshold": results[winner]["validation_threshold"]}, output / "model.joblib")
+    leaderboard = leaderboard_table(results)
+    leaderboard.to_csv(output / "leaderboard.csv", index=False)
+    metrics = {"seed": SEED, "fitting_budget": models["fitting_budget"], "final_fit_rows": models["final_fit_rows"],
+               **extra, "ols": models["ols"], "models": results, "selected_model": winner,
+               "interpretation": interpretation,
+               "dropped_columns": sorted(set(V.columns) - set(pre.named_steps["drop_missing"].columns_))}
     (output / "metrics.json").write_text(json.dumps(metrics, indent=2, default=lambda x: x.item(), allow_nan=False), encoding="utf-8")
     print(f"Finished. Selected by cross-validation: {winner}", flush=True)
+    return metrics, leaderboard, predictions, error
+
+
+def run(data_dir, output, threads, fit_rows=50000):
+    figures = output / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    raw, unlabeled, dictionary = load_data(data_dir)
+    labels = raw[TARGET]
+    train_idx, valid_idx, test_idx = split_data(labels)
+    clean = clean_features(raw)
+    inference = clean_features(unlabeled)
+    save_cleaned(clean, raw, labels, split_column(raw.index, train_idx, valid_idx, test_idx), inference, unlabeled, CLEANED)
+    X, V, H = (clean.loc[ids] for ids in (train_idx, valid_idx, test_idx))
+    y, v, h = (labels.loc[ids] for ids in (train_idx, valid_idx, test_idx))
+    eda = audit(raw.loc[train_idx], X, y, dictionary, output, figures)
+    print(f"Rows: training={len(X)}, validation={len(V)}, holdout={len(H)}", flush=True)
+    grid = model_grid(threads)
+    scores = compare_cv(X, y, grid, fit_rows)
+    models = fit_final_models(X, y, V, v, H, h, grid, scores, fit_rows, figures)
+    extra = {"train_shape": raw.shape, "inference_shape": unlabeled.shape, "dictionary_shape": dictionary.shape,
+             "split_rows": {"training": len(X), "validation": len(V), "holdout": len(H)}, "eda": eda}
+    evaluate_and_save(models, V, v, h, raw.loc[test_idx, ID].to_numpy(), inference, unlabeled[ID], output, extra)
 
 
 def main():
+    import matplotlib
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=type(ROOT), default=ROOT / "data")
     parser.add_argument("--output", type=type(ROOT), default=ROOT / "outputs")

@@ -1,6 +1,4 @@
 """Training-only EDA and holdout evaluation."""
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -19,7 +17,8 @@ def save(fig, path):
     plt.close(fig)
 
 
-def audit(raw, clean, y, dictionary, output, figures):
+def missingness_audit(raw, dictionary, output):
+    """Phase 1: missing-value taxonomy on the training split (structural, MAR, MCAR hypotheses)."""
     descriptions = dictionary.drop_duplicates("Row").set_index("Row")["Description"]
     missing = raw.isna().mean().mul(100).sort_values(ascending=False).rename("missing_pct").to_frame()
     missing["description"] = descriptions.reindex(missing.index)
@@ -31,8 +30,36 @@ def audit(raw, clean, y, dictionary, output, figures):
     null_by_car = raw.groupby("FLAG_OWN_CAR")["OWN_CAR_AGE"].agg(lambda x: x.isna().mean()).to_dict()
     missing_income = raw["EXT_SOURCE_3"].isna()
     ext_by_income = missing_income.groupby(raw["NAME_INCOME_TYPE"]).mean().to_dict()
-    ext_table = pd.crosstab(raw["NAME_INCOME_TYPE"], missing_income)
-    ext_test = stats.chi2_contingency(ext_table)
+    ext_test = stats.chi2_contingency(pd.crosstab(raw["NAME_INCOME_TYPE"], missing_income))
+    return missing, {
+        "car_age_missing_by_car_ownership": null_by_car,
+        "ext_source_3_missing_by_income_type": ext_by_income,
+        "ext_source_missingness_chi_square": {"statistic": ext_test.statistic, "p_value": ext_test.pvalue},
+    }
+
+
+def anomaly_audit(raw):
+    """Phase 1: sentinel values, rare categories and constant columns."""
+    return {
+        "employment_sentinel_count": int(raw["DAYS_EMPLOYED"].eq(365243).sum()),
+        "rare_gender_xna_count": int(raw["CODE_GENDER"].eq("XNA").sum()),
+        "zero_variance_columns": raw.columns[raw.nunique(dropna=True).le(1)].tolist(),
+    }
+
+
+def outlier_audit(raw):
+    """Phase 1: IQR fences and percentiles for income and credit."""
+    outliers = {}
+    for name in ["AMT_INCOME_TOTAL", "AMT_CREDIT"]:
+        q1, q3, p99 = raw[name].quantile([.25, .75, .99])
+        iqr = q3 - q1
+        outliers[name] = {"q1": q1, "q3": q3, "p99": p99, "max": raw[name].max(),
+                          "outside_iqr_fences": int(((raw[name] < q1-1.5*iqr) | (raw[name] > q3+1.5*iqr)).sum())}
+    return {"outliers": outliers}
+
+
+def target_plot(y, figures):
+    """Phase 2: class balance and the all-zero accuracy baseline."""
     counts = y.value_counts().sort_index()
     fig, ax = plt.subplots(figsize=(6, 3.3))
     sns.barplot(x=["0", "1"], y=counts, hue=["0", "1"], legend=False, ax=ax)
@@ -40,21 +67,32 @@ def audit(raw, clean, y, dictionary, output, figures):
     ax.bar_label(ax.containers[1], padding=3)
     ax.set(title="Payment difficulties are uncommon", ylabel="Training applications", xlabel="TARGET")
     save(fig, figures / "target.png")
+    return {"default_rate": float(y.mean()), "majority_accuracy": float(1-y.mean())}
 
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3))
-    for ax, column in zip(axes, ["AGE_YEARS", "AMT_CREDIT_LOG1P", "EXT_SOURCE_2"]):
+
+def distribution_plot(clean, figures, columns=("AGE_YEARS", "AMT_CREDIT_LOG1P", "EXT_SOURCE_2")):
+    """Phase 2: univariate distributions of key continuous features."""
+    fig, axes = plt.subplots(1, len(columns), figsize=(11, 3))
+    for ax, column in zip(axes, columns):
         sns.histplot(clean[column], bins=30, ax=ax, color="#286b8b")
         ax.set_title(column)
     save(fig, figures / "distributions.png")
 
-    groups = (pd.DataFrame({"NAME_EDUCATION_TYPE": raw["NAME_EDUCATION_TYPE"], "default": y}).groupby("NAME_EDUCATION_TYPE")["default"]
+
+def default_rate_plot(frame, y, figures, column="NAME_EDUCATION_TYPE"):
+    """Phase 2: default rate with sample counts across a categorical feature."""
+    groups = (pd.DataFrame({column: frame[column], "default": y}).groupby(column)["default"]
               .agg(["mean", "size"]).sort_values("mean"))
     fig, ax = plt.subplots(figsize=(8, 3.5))
     ax.barh(groups.index, groups["mean"], color="#286b8b")
     ax.bar_label(ax.containers[0], [f"{rate:.1%} (n={n:,})" for rate, n in groups.itertuples(index=False)], padding=4)
     ax.set(xlim=(0, groups["mean"].max() * 1.55), xlabel="Observed default rate", title="Default rate by education")
     save(fig, figures / "default_rates.png")
+    return {"education_default_rates": groups["mean"].to_dict()}
 
+
+def correlation_audit(clean, y, output, figures):
+    """Phase 2: rank correlations with TARGET and draw the heatmap of the strongest features."""
     numeric = clean.select_dtypes(include="number")
     ranked = numeric.corrwith(y).dropna().sort_values()
     ranked.rename("pearson_r").to_csv(output / "target_correlations.csv")
@@ -63,32 +101,34 @@ def audit(raw, clean, y, dictionary, output, figures):
     sns.heatmap(numeric[selected].corr(), cmap="vlag", center=0, vmin=-1, vmax=1, ax=ax)
     ax.set_title("Correlation among features most associated with TARGET")
     save(fig, figures / "correlations.png")
+    return {"top_negative_correlations": ranked.head(5).to_dict(),
+            "top_positive_correlations": ranked.tail(5).iloc[::-1].to_dict()}
 
-    contingency = pd.crosstab(raw["NAME_EDUCATION_TYPE"], y)
+
+def statistical_tests(clean, y):
+    """Phase 2: chi-square (education vs default) and Welch t-test (age by class)."""
+    contingency = pd.crosstab(clean["NAME_EDUCATION_TYPE"], y)
     chi = stats.chi2_contingency(contingency)
     a, b = (clean.loc[y.eq(label), "AGE_YEARS"].dropna() for label in [0, 1])
     welch = stats.ttest_ind(a, b, equal_var=False)
-    outliers = {}
-    for name in ["AMT_INCOME_TOTAL", "AMT_CREDIT"]:
-        q1, q3, p99 = raw[name].quantile([.25, .75, .99])
-        iqr = q3 - q1
-        outliers[name] = {"q1": q1, "q3": q3, "p99": p99, "max": raw[name].max(),
-                          "outside_iqr_fences": int(((raw[name] < q1-1.5*iqr) | (raw[name] > q3+1.5*iqr)).sum())}
-    return {
-        "default_rate": float(y.mean()), "majority_accuracy": float(1-y.mean()),
-        "employment_sentinel_count": int(raw["DAYS_EMPLOYED"].eq(365243).sum()),
-        "rare_gender_xna_count": int(raw["CODE_GENDER"].eq("XNA").sum()),
-        "zero_variance_columns": raw.columns[raw.nunique(dropna=True).le(1)].tolist(),
-        "car_age_missing_by_car_ownership": null_by_car,
-        "ext_source_3_missing_by_income_type": ext_by_income,
-        "ext_source_missingness_chi_square": {"statistic": ext_test.statistic, "p_value": ext_test.pvalue},
-        "outliers": outliers, "education_chi_squared": {"statistic": chi.statistic, "p_value": chi.pvalue,
-        "cramers_v": float(np.sqrt(chi.statistic / contingency.to_numpy().sum()))},
-        "age_welch_test": {"statistic": welch.statistic, "p_value": welch.pvalue, "mean_age_label_0": a.mean(), "mean_age_label_1": b.mean()},
-        "education_default_rates": groups["mean"].to_dict(),
-        "top_negative_correlations": ranked.head(5).to_dict(),
-        "top_positive_correlations": ranked.tail(5).iloc[::-1].to_dict(),
-    }
+    return {"education_chi_squared": {"statistic": chi.statistic, "p_value": chi.pvalue,
+            "cramers_v": float(np.sqrt(chi.statistic / contingency.to_numpy().sum()))},
+            "age_welch_test": {"statistic": welch.statistic, "p_value": welch.pvalue,
+                               "mean_age_label_0": a.mean(), "mean_age_label_1": b.mean()}}
+
+
+def audit(raw, clean, y, dictionary, output, figures):
+    """Run every Phase 1 and Phase 2 audit on the training split (used by python -m src.train)."""
+    results = {}
+    results.update(missingness_audit(raw, dictionary, output)[1])
+    results.update(anomaly_audit(raw))
+    results.update(outlier_audit(raw))
+    results.update(target_plot(y, figures))
+    distribution_plot(clean, figures)
+    results.update(default_rate_plot(clean, y, figures))
+    results.update(correlation_audit(clean, y, output, figures))
+    results.update(statistical_tests(clean, y))
+    return results
 
 
 def tune_threshold(y, probabilities):
