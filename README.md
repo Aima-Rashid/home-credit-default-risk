@@ -1,6 +1,5 @@
 # Credit Default Risk Prediction
-
-**Bisma Nawaz (23F-0844) and Aima Rashid (23F-0830)** · Data Science course project, FAST-NUCES, Fall 2026
+ 
 
 A leak-free, end-to-end binary classification pipeline on the Home Credit Default Risk data that predicts whether an applicant will have payment difficulties (`TARGET = 1`). The work is in five phase notebooks. `src/` holds the reusable modules they call, and the **Credit Risk Dashboard** shows the notebooks and results in the browser.
 
