@@ -1,0 +1,58 @@
+{
+  "train_shape": [
+    307511,
+    122
+  ],
+  "inference_shape": [
+    48744,
+    121
+  ],
+  "dictionary_shape": [
+    219,
+    5
+  ],
+  "split_rows": {
+    "training": 184506,
+    "validation": 61502,
+    "holdout": 61503
+  },
+  "eda": {
+    "car_age_missing_by_car_ownership": {
+      "N": 1.0,
+      "Y": 6.391716335629025e-05
+    },
+    "ext_source_3_missing_by_income_type": {
+      "Businessman": 0.5,
+      "Commercial associate": 0.20997577113036994,
+      "Maternity leave": 1.0,
+      "Pensioner": 0.19775939123082498,
+      "State servant": 0.14645082839337284,
+      "Student": 0.42857142857142855,
+      "Unemployed": 0.7272727272727273,
+      "Working": 0.2003841229193342
+    },
+    "ext_source_missingness_chi_square": {
+      "statistic": 295.1257204747795,
+      "p_value": 6.64508380898629e-60
+    },
+    "employment_sentinel_count": 33122,
+    "rare_gender_xna_count": 1,
+    "zero_variance_columns": [],
+    "outliers": {
+      "AMT_INCOME_TOTAL": {
+        "q1": 112500.0,
+        "q3": 202500.0,
+        "p99": 460346.62500001653,
+        "max": 18000090.0,
+        "outside_iqr_fences": 8445
+      },
+      "AMT_CREDIT": {
+        "q1": 270000.0,
+        "q3": 808650.0,
+        "p99": 1867585.500000001,
+        "max": 4050000.0,
+        "outside_iqr_fences": 3978
+      }
+    }
+  }
+}
